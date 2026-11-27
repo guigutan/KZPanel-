@@ -1,0 +1,34 @@
+{
+  "name": "kz-panel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && node scripts/check-vue.ts && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "start": "node --env-file-if-exists=.env.local server/index.ts"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "2.3.2",
+    "echarts": "6.1.0",
+    "element-plus": "2.14.8",
+    "pinia": "4.1.0",
+    "vue": "3.5.46",
+    "vue-router": "5.5.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.11",
+    "@vitejs/plugin-vue": "6.0.11",
+    "typescript": "7.0.2",
+    "typescript-vue6": "npm:typescript@6.0.3",
+    "unocss": "66.13.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.3.14"
+  }
+}

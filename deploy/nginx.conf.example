@@ -1,0 +1,6 @@
+# 转发到 npm start 启动的公开报表服务，含静态资源及只读API。
+location / {
+    proxy_pass http://127.0.0.1:5173;
+    proxy_set_header Host $host;
+    proxy_read_timeout 90s;
+}
