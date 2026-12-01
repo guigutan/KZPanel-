@@ -26,3 +26,16 @@ npm run build；npm test；npm run test:e2e。所有手写逻辑为TS，Vue脚�
 新增MES文件：Modules/SMES/MES/SIE.MES/PlanDispathReportsVer3/ProductionReportApiController.cs。集团GetProductionReport按总控配置转发工厂GetProductionReportLocal，后者按FactoryCode取得库存组织，并在finally恢复上下文。工厂入口按现有SmomControlHepler无Ticket约定标AllowAnonymous，仅提供该报表只读查询。没有数据库改动，没有改动原BS报表或Module.cs。
 
 部署：需要在集团及所使用子工厂更新SIE.MES.dll并重启对应API服务；前端npm run build后重启公开代理。新接口未发布之前会明确显示接口暂不可用，不生成模拟数据。集团服务账号沿用服务器环境变量。图表包含阶段柱状、派工环形、质量横条、排程横条与当前页明细柱状；不同阶段不按同一数量流转解释。未报工汇总保留负差额，而明细只显示正差额，遵循原实现。工单总数量为工单计划数量合计，非工单张数。
+
+## 2026-11-30 Ubuntu部署
+
+访问地址：http://172.17.12.224:5173/。服务器Ubuntu24.04，Node24.22.3官方LTS独立安装在/opt/kzpanel/node（官方SHA256已验证），未修改系统全局Node。
+
+- 发布目录：/opt/kzpanel/releases/（按时间命名），/opt/kzpanel/current链接到当前版本。
+- Nginx站点：/etc/nginx/conf.d/kzpanel.conf，5173端口；静态页面由Nginx提供，两个/public-*接口代理至127.0.0.1:5175。
+- systemd：/etc/systemd/system/kzpanel.service，专用kzpanel用户，已启用开机启动及失败重启。
+- 服务器账号配置：/etc/kzpanel.env，root所有、权限600；不在静态目录，不包含在发布包。日志不输出凭据。当前沿用用户授权的服务登录账号。
+- 运维：sudo systemctl status kzpanel；sudo systemctl restart kzpanel；sudo journalctl -u kzpanel -n 100；Nginx访问日志/var/log/nginx/kzpanel_access.log。
+- 现有80/2020/8080站点配置未修改，仅nginx -t通过后reload。
+- 运行时部署仅需要dist、server、src/catalog.ts、src/production.ts及纯JS依赖zod；服务器无需安装Vite/编译器。手写代码仍为TS，由Node24运行。
+- 已实测：页面及深层路由200，河源制造一部六个实际报表接口200，2830生产报表汇总接口200，非法方法404，/.env.local403。

@@ -5,7 +5,7 @@ test('11个公开看板无需登录并支持直接链接',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message))
  for(const board of boards){
   await page.goto(`/reports/${board.id}`)
-  await expect(page.locator('h1')).toHaveText(board.name)
+  await expect(page.locator('.department-select .el-select')).toContainText(board.name)
   await expect(page.locator('.update')).not.toContainText('加载中',{timeout:60000})
   await expect(page.locator('.el-alert--error')).toHaveCount(0)
   await expect(page.getByPlaceholder('请输入密码')).toHaveCount(0)
