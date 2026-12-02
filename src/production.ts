@@ -1,20 +1,6 @@
-import { z } from 'zod'
-export const metricTitles = {
-  "WorkOrderQty": "工单总数量",
-  "ProcessQty": "工序总数量",
-  "ScheduledQty": "已排程总数量",
-  "UnscheduledQty": "未排程总数量",
-  "DispatchedQty": "已派工总数量",
-  "PendingDispatchQty": "待派工总数量",
-  "ReportedQty": "已报工总数量",
-  "UnreportedQty": "未报工总数量",
-  "OkQty": "合格总数量",
-  "NgQty": "不合格总数量",
-  "ReworkQty": "返工总数量",
-  "SuspectQty": "可疑品总数量"
-} as const
-export type Metric = keyof typeof metricTitles
-export const metrics = Object.keys(metricTitles) as Metric[]
+import type {Metric} from '@contracts/production'
+export {metricTitles,metrics,factories,filterSchema,summarySchema,detailSchema} from '@contracts/production'
+export type {Metric,ProductionFilter,Detail} from '@contracts/production'
 export const columns: Record<Metric, string[][]> = {
   "WorkOrderQty": [
     [
@@ -541,18 +527,3 @@ export const columns: Record<Metric, string[][]> = {
     ]
   ]
 }
-export const factories = [
- {code:'2830',name:'河源汇流排'}, {code:'2810',name:'河源绝缘线'}, {code:'2710',name:'河源换向器'},
- {code:'1010',name:'坪山换向器'}, {code:'1020',name:'坪山连接器'}, {code:'2210',name:'长沙换向器'},
- {code:'2220',name:'长沙连接器'}, {code:'2910',name:'惠阳连接器'}, {code:'1070',name:'沙井1070'}, {code:'2010',name:'沙井2010'}
-]
-export const filterSchema=z.object({
- FactoryCode:z.string().refine(v=>factories.some(f=>f.code===v),'请选择支持的工厂'),
- WorkOrderNo:z.string().trim().max(100).default(''),ProductCode:z.string().trim().max(100).default(''),
- SpecificationModel:z.string().trim().max(100).default(''),ProcessCode:z.string().trim().max(100).default(''),
- PlanBeginFrom:z.string().datetime({offset:true}).optional(),PlanBeginTo:z.string().datetime({offset:true}).optional()
-}).strict().refine(v=>!v.PlanBeginFrom||!v.PlanBeginTo||Date.parse(v.PlanBeginFrom)<=Date.parse(v.PlanBeginTo),'计划开始时间范围无效')
-export type ProductionFilter=z.infer<typeof filterSchema>
-export const summarySchema=z.object(Object.fromEntries(metrics.map(m=>[m,z.number()])) as Record<Metric,z.ZodNumber>)
-export const detailSchema=z.object({TotalCount:z.number().int().nonnegative(),Rows:z.array(z.record(z.string(),z.union([z.string(),z.number(),z.null()])))})
-export type Detail=z.infer<typeof detailSchema>

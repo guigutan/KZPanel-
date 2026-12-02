@@ -46,3 +46,5 @@ main.sidebar-collapsed{margin-left:0;max-width:none}
 .quality-summary .andon-summary-heading,.andon-summary .andon-summary-heading{flex-wrap:wrap;justify-content:flex-start;column-gap:10px;margin-bottom:12px}
 @media(min-width:1101px) and (max-width:1450px){.monthly-summary,.andon-summary{gap:8px;padding:18px 14px}.monthly-summary .monthly-progress .el-progress-circle{width:68px!important;height:68px!important}.monthly-summary .summary-copy>strong{font-size:24px}}
 @media(max-width:700px){.monthly-summary,.quality-summary,.andon-summary{gap:10px}.kpi-grid>.monthly-summary,.kpi-grid>.andon-summary{grid-column:span 2}.monthly-summary .monthly-progress .el-progress-circle{width:76px!important;height:76px!important}.monthly-summary .summary-copy>strong{font-size:26px}.andon-summary .andon-ring{width:82px;height:82px;padding:13px}.andon-summary .andon-summary-heading p{font-size:12px}.summary-copy>small{font-size:9px}.quality-summary .quality-summary-row{gap:5px}}
+
+.report-detail{margin-top:22px}.report-date-range{white-space:nowrap}

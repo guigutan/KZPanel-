@@ -17,7 +17,12 @@
       "node"
     ],
     "noEmit": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@contracts/*": [
+        "../KZPanel‌API/packages/contracts/*"
+      ]
+    }
   },
   "include": [
     "src/**/*.ts",

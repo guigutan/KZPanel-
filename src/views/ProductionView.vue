@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { reactive, ref, computed, onMounted } from 'vue'
+import { reactive, ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh, Download } from '@element-plus/icons-vue'
 import ChartPanel from '../components/ChartPanel.vue'
 import { factories, metrics, metricTitles, columns, filterSchema, summarySchema, detailSchema } from '../production'
 import type { Metric, ProductionFilter, Detail } from '../production'
+import {responseSchema} from '@contracts/envelope'
+import {z} from 'zod'
 import { csvCell } from '../api'
-const filters=reactive({FactoryCode:'2830',WorkOrderNo:'',ProductCode:'',SpecificationModel:'',ProcessCode:''})
-const dates=ref<[string,string]>()
+import { dashboardRange, dashboardFilterSchema, type DashboardPeriod } from '@contracts/dashboard'
+const filters=reactive({FactoryCode:'2830'})
+const period=ref<DashboardPeriod|'custom'>('last7')
+const range=ref(dashboardRange('last7'))
+const customStart=ref<string|null>(range.value.startDate)
+const customEnd=ref<string|null>(range.value.endDate)
+const periodOptions=[{label:'今日',value:'today'},{label:'本周',value:'week'},{label:'近7日',value:'last7'},{label:'本月',value:'month'},{label:'近一月',value:'last30'},{label:'自定义',value:'custom'}]
 const summary=ref<Record<Metric,number>>();const details=ref<Detail>();const metric=ref<Metric>('WorkOrderQty')
 const totalCount=ref(0)
 const activeTab=ref<'charts'|'details'>('charts')
@@ -15,13 +22,16 @@ const detailTabTitle=ref('明细查询')
 const busy=ref(false);const detailBusy=ref(false);const error=ref('');const detailError=ref('');const page=ref(1);const pageSize=ref(20);const updated=ref('')
 let applied:ProductionFilter;let revision=0;let detailRevision=0
 const format=(v:unknown)=>typeof v==='number'?new Intl.NumberFormat('zh-CN',{maximumFractionDigits:6}).format(v):v==null?'—':String(v).replace('T',' ').replace(/\+08:00$/,'')
-async function request(operation:string,extra:Record<string,string>={}){
+async function request(operation:string,extra:Record<string,string>={}):Promise<{Summary?:unknown;Details?:unknown}>{
  const q=new URLSearchParams({...applied,...extra} as Record<string,string>)
  const response=await fetch(`/public-production/${operation}?${q}`,{signal:AbortSignal.timeout(60000)})
- const body=await response.json() as {Result?:unknown;message?:string};if(!response.ok)throw new Error(body.message || '查询失败');return body.Result as {Summary?:unknown;Details?:unknown}
+ const body=await response.json() as {Result?:unknown;message?:string};if(!response.ok)throw new Error(body.message || '查询失败');return operation==='summary'?responseSchema(z.object({Summary:summarySchema})).parse(body).Result:responseSchema(z.object({Details:detailSchema})).parse(body).Result
 }
 async function query(){
- const parsed=filterSchema.safeParse({...filters,...(dates.value?.[0]?{PlanBeginFrom:dates.value[0],PlanBeginTo:dates.value[1]}:{})})
+ const selectedRange=dashboardFilterSchema.safeParse(period.value==='custom'?{startDate:customStart.value,endDate:customEnd.value}:dashboardRange(period.value))
+ if(!selectedRange.success){++revision;++detailRevision;summary.value=undefined;details.value=undefined;busy.value=false;detailBusy.value=false;totalCount.value=0;error.value=!customStart.value||!customEnd.value?'请选择开始和结束日期':selectedRange.error.issues[0]?.message||'日期范围无效';return}
+ range.value=selectedRange.data
+ const parsed=filterSchema.safeParse({...filters,PlanBeginFrom:range.value.startDate+'T00:00:00+08:00',PlanBeginTo:range.value.endDate+'T23:59:59+08:00'})
  if(!parsed.success){ElMessage.warning(parsed.error.issues[0]?.message || '查询条件无效');return}
  applied=parsed.data;const version=++revision;++detailRevision;busy.value=true;summary.value=undefined;details.value=undefined;error.value='';detailError.value='';page.value=1;totalCount.value=0
  try{const result=await request('summary');if(version!==revision)return;summary.value=summarySchema.parse(result.Summary);updated.value=new Date().toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});void loadDetails()}
@@ -41,11 +51,11 @@ const quality=computed(()=>bars(['OkQty','NgQty','ReworkQty','SuspectQty'],true)
 const dispatch=computed(()=>({color:['#4285f4','#f4b561'],tooltip:{trigger:'item'},legend:{bottom:0},series:[{type:'pie',radius:['45%','70%'],label:{formatter:'{b}: {c}'},data:[{name:'已派工',value:Math.max(0,summary.value?.DispatchedQty??0)},{name:'待派工',value:Math.max(0,summary.value?.PendingDispatchQty??0)}]}]}))
 const schedule=computed(()=>bars(['ScheduledQty','UnscheduledQty'],true))
 function exportPage(){if(!details.value)return;const cols=columns[metric.value];const rows=[cols.map(c=>c[1]),...details.value.Rows.map(row=>cols.map(c=>row[c[0]!]))];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`${applied.FactoryCode}-${metricTitles[metric.value]}-第${page.value}页.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-onMounted(query)
+watch([()=>filters.FactoryCode,period,()=>period.value==='custom'?customStart.value:'',()=>period.value==='custom'?customEnd.value:''],()=>{void query()},{immediate:true})
 </script>
 <template>
 <div class="page-heading"><div><div class="eyebrow">PRODUCTION REPORT</div><h1>生产报表 · 汇总与明细</h1><p>未关闭工单 · 排程点与派工点工序 · 点击数量查看明细</p></div><el-tag round>公开报表</el-tag></div>
-<section class="card production-filter"><el-form label-position="top" @submit.prevent="query"><div class="production-fields"><el-form-item label="工厂"><el-select v-model="filters.FactoryCode"><el-option v-for="f in factories" :key="f.code" :value="f.code" :label="`${f.code} · ${f.name}`" /></el-select></el-form-item><el-form-item v-for="f in [{key:'WorkOrderNo',label:'工单号'},{key:'ProductCode',label:'产品编码'},{key:'SpecificationModel',label:'型号'},{key:'ProcessCode',label:'工序编码'}] as const" :key="f.key" :label="f.label"><el-input v-model="filters[f.key]" clearable maxlength="100" placeholder="精确匹配" /></el-form-item><el-form-item label="计划开始时间"><el-date-picker v-model="dates" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ssZ" start-placeholder="开始时间" end-placeholder="结束时间" /></el-form-item></div><div class="filter-actions"><el-button type="primary" native-type="submit" :loading="busy" :icon="Refresh">查询报表</el-button><span class="muted">{{ updated ? '最近查询：'+updated : '查询当前条件的全部结果' }}</span></div></el-form></section>
+<section class="card production-filter production-toolbar"><el-form @submit.prevent="query"><div class="production-factory"><label for="production-factory">工厂</label><el-select id="production-factory" v-model="filters.FactoryCode" aria-label="选择工厂"><el-option v-for="f in factories" :key="f.code" :value="f.code" :label="`${f.code} · ${f.name}`" /></el-select></div><div class="filter-actions"><span class="period-label">计划开始时间：</span><el-radio-group v-model="period" aria-label="计划开始时间范围"><el-radio-button v-for="item in periodOptions" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button></el-radio-group><div v-if="period==='custom'" class="custom-date-range"><el-date-picker v-model="customStart" type="date" value-format="YYYY-MM-DD" format="YYYY/MM/DD" placeholder="开始日期" aria-label="计划开始日期" /><span>至</span><el-date-picker v-model="customEnd" type="date" value-format="YYYY-MM-DD" format="YYYY/MM/DD" placeholder="结束日期" aria-label="计划结束日期" /></div><span v-else class="muted report-date-range">{{ range.startDate }} 至 {{ range.endDate }}</span><el-button type="primary" native-type="submit" :loading="busy" :icon="Refresh">查询报表</el-button></div></el-form></section>
 <el-alert v-if="error" :title="error" type="error" :closable="false" class="mt-4" />
 <div v-loading="busy" class="production-metrics"><button v-for="(m,i) in metrics" :key="m" :class="['card metric-card',{selected:metric===m}]" :disabled="!summary" @click="selectMetric(m)"><span>{{ metricTitles[m] }}</span><strong :style="{color:colors[Math.floor(i/2)%colors.length]}">{{ summary ? format(summary[m]) : '—' }}</strong><small>查看明细 →</small></button></div>
 <div class="section-tabs" role="tablist" aria-label="生产报表内容">
