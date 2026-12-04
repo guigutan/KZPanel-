@@ -1,5 +1,15 @@
 import {responseSchema} from '@contracts/envelope'
 import {schemas} from '@contracts/dashboard'
+import {defectDetailFilterSchema,defectDetailSchema,type DefectDetailFilter} from '@contracts/dashboard'
+export type DefectSelection=Omit<DefectDetailFilter,'page'|'pageSize'>&{boardId:number;boardName:string;summaryQty:number;displayCode:string|null;displayName:string}
+export async function readDefectDetails(boardId:number,input:DefectDetailFilter,signal?:AbortSignal){
+ const filter=defectDetailFilterSchema.parse(input)
+ const query=new URLSearchParams(Object.entries(filter).map(([key,value])=>[key,String(value)]))
+ const response=await fetch(`/public-reports/${boardId}/defect-details?${query}`,{signal:signal?AbortSignal.any([signal,AbortSignal.timeout(60000)]):AbortSignal.timeout(60000)})
+ const body=await response.json() as {message?:string}
+ if(!response.ok)throw new Error(body.message||'缺陷明细查询失败')
+ return responseSchema(defectDetailSchema).parse(body).Result
+}
 import { dashboardFilterSchema, dashboardRange, type DashboardFilter } from '@contracts/dashboard'
 import { dailyDetailFilterSchema, dailyDetailSchema, type DailyDetailFilter } from '@contracts/dashboard'
 import { andonDetailFilterSchema, andonDetailSchema, type AndonDetailFilter } from '@contracts/dashboard'

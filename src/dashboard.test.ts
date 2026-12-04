@@ -32,7 +32,7 @@ describe('部门看板日期范围', () => {
   const fetcher = vi.fn((input: string) => new Promise<Response>(resolve => {
    const url = new URL(input, 'http://localhost')
    const method = url.pathname.split('/').at(-1)
-   const result = method === 'PlanAchievedData' ? [{ThisDay: url.searchParams.get('startDate'), PlanQty: 100, ActualQty: url.searchParams.get('startDate') === '2026-12-01' ? 80 : 20, OkQty:0,NgQty:0,ReworkQty:0,DayAchievedRate:80,NgQtyRate:0}]
+   const result = method === 'WorkOrderCountData' ? {WorkOrderCount: 7} : method === 'PlanAchievedData' ? [{ThisDay: url.searchParams.get('startDate'), PlanQty: 100, ActualQty: url.searchParams.get('startDate') === '2026-12-01' ? 80 : 20, OkQty:0,NgQty:0,ReworkQty:0,DayAchievedRate:80,NgQtyRate:0}]
     : method === 'AndonManagementData' ? { TotalCount: 0, StatusCounts: andonStates.map(state => ({...state, Count: 0})) } : []
    pending.push(() => resolve(new Response(JSON.stringify({ Result: result }))))
   }))
@@ -40,16 +40,16 @@ describe('部门看板日期范围', () => {
   const store = useReport()
   const old = store.refresh(442, { startDate: '2026-11-30', endDate: '2026-12-01' })
   const current = store.refresh(442, { startDate: '2026-12-01', endDate: '2026-12-01' })
-  expect(fetcher).toHaveBeenCalledTimes(6)
+  expect(fetcher).toHaveBeenCalledTimes(8)
   expect(fetcher.mock.calls.some(([input]) => input.includes('/MonthAchievedRate'))).toBe(false)
-  for (const [input] of fetcher.mock.calls.slice(3)) {
+  for (const [input] of fetcher.mock.calls.slice(4)) {
    const url = new URL(input, 'http://localhost')
    expect(url.searchParams.get('startDate')).toBe('2026-12-01')
    expect(url.searchParams.get('endDate')).toBe('2026-12-01')
   }
-  pending.slice(3).forEach(resolve => resolve()); await current
+  pending.slice(4).forEach(resolve => resolve()); await current
   expect(store.data.MonthAchievedRate?.MouthAchievedRate).toBe(80)
-  pending.slice(0, 3).forEach(resolve => resolve()); await old
+  pending.slice(0, 4).forEach(resolve => resolve()); await old
   expect(store.data.MonthAchievedRate?.MouthAchievedRate).toBe(80)
   expect(store.busy).toBe(false)
  })

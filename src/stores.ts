@@ -20,7 +20,7 @@ export const useReport = defineStore('report', () => {
   activeBoard = boardId; activeRange = rangeKey
   busy.value = true; const version = revision
   try {
-   await Promise.all((['PlanAchievedData', 'SuspectProdData', 'AndonManagementData'] as const).map(async key => {
+   await Promise.all((['PlanAchievedData', 'SuspectProdData', 'AndonManagementData', 'WorkOrderCountData'] as const).map(async key => {
     try {
      const parsed = schemas[key].parse(await readReport(boardId, key, filter))
      if (version !== revision) return

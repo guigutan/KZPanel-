@@ -1,3 +1,4 @@
+import { defectPreview } from './defectColors'
 import { describe, it, expect } from 'vitest'
 import { defectTagStyle, defectDistribution, defectCode, defectName } from './defectColors'
 
@@ -35,4 +36,17 @@ describe('缺陷标签配色', () => {
   expect(segments.map(s=>[s.name,s.count,s.ratio,s.offset])).toEqual([['划伤',15,75,0],['开裂',5,25,75]])
   expect(defectDistribution([])).toEqual([])
  })
+})
+
+it('卡片前四类加其他保持总量及占比，不修改完整分类',()=>{
+ const segments=defectDistribution(Array.from({length:40},(_,i)=>({Code:String(i),Description:'缺陷'+i,DefectQTY:i+1})))
+ const preview=defectPreview(segments)
+ expect(preview).toHaveLength(5)
+ expect(preview[4]!.name).toBe('其他缺陷')
+ expect(preview.reduce((s,r)=>s+r.count,0)).toBe(820)
+ expect(preview.reduce((s,r)=>s+r.ratio,0)).toBeCloseTo(100)
+ expect(preview[4]!.offset+preview[4]!.ratio).toBeCloseTo(100)
+ expect(segments).toHaveLength(40)
+ expect(defectPreview(segments.slice(0,4))).toHaveLength(4)
+ expect(defectPreview([])).toEqual([])
 })

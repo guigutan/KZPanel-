@@ -41,3 +41,11 @@ export function defectDistribution(rows: { Code: string | null; Description: str
   return segment
  })
 }
+
+/** 紧凑卡片展示前四类，其余合并；完整明细仍保留所有类别。 */
+export function defectPreview(segments: ReturnType<typeof defectDistribution>) {
+ const top = segments.slice(0, 4)
+ const rest = segments.slice(4)
+ if (!rest.length) return top
+ return [...top, {name:'其他缺陷',count:rest.reduce((sum,row)=>sum+row.count,0),ratio:rest.reduce((sum,row)=>sum+row.ratio,0),offset:rest[0]!.offset,color:'#c4cfdf'}]
+}

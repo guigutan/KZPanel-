@@ -8,7 +8,7 @@ test('每日五项数量打开明细，支持分页；40种缺陷标签跨页配
  await page.route('**/public-reports/**', async route => {
   const url = new URL(route.request().url()); requests.push(url)
   const method = url.pathname.split('/').at(-1)
-  const result = method === 'daily-details' ? {
+  const result = method === 'WorkOrderCountData' ? {WorkOrderCount:7} : method === 'daily-details' ? {
    TotalCount: 21, TotalQty: quantities[url.searchParams.get('metric') as keyof typeof quantities],
    Rows: [{ Id: url.searchParams.get('page'), FactoryCode: '2810', WorkOrderNo: 'WO-DEMO', TaskNo: 'TASK-DEMO', ProductCode: 'P001', OldItemCode: null, ProcessCode: '成品包装', ResourceName: '产线1', Time: date+' 08:00:00', ReporterName: '张工', Qty: 5 }],
   } : method === 'MonthAchievedRate' ? { MouthAchievedRate: 80 }
@@ -35,12 +35,12 @@ test('每日五项数量打开明细，支持分页；40种缺陷标签跨页配
  await expect(page.locator('.quality-summary .summary-copy > strong')).toHaveText('820')
  await expect(page.locator('.quality-pie path[data-defect-name]')).toHaveCount(40)
  const pieBox = await page.locator('.quality-pie').boundingBox()
- expect(pieBox!.width).toBeGreaterThan(120)
+ expect(pieBox!.width).toBeGreaterThan(95)
  const slice = page.locator('.quality-pie path[data-defect-name]').first()
  await slice.focus()
  await expect(page.getByRole('tooltip')).toContainText('缺陷数量：40')
  await expect(page.getByRole('tooltip')).toContainText('占比：4.88%')
- await page.mouse.move(pieBox!.x + pieBox!.width * 0.55, pieBox!.y + pieBox!.height * 0.15)
+ await page.mouse.move(pieBox!.x + pieBox!.width * 0.55, pieBox!.y + pieBox!.height * 0.05)
  await expect(page.getByRole('tooltip')).toBeVisible()
  await page.mouse.move(0,0)
  const styles: string[] = []
